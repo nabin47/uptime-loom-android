@@ -24,7 +24,10 @@ The Android companion to [Uptime Loom for Windows](https://github.com/nabin47/up
   average by weekday, calendar.
 - **Corrections** — edit/add/delete sessions, manual check-in/out, days off
   (leave, holidays) that lower the target and aren't counted as missed.
-- **CSV export** and a **home-screen widget**.
+- **Your data, your file** — back up everything (areas, sessions, days off,
+  settings) to one file and restore it on a new phone; export a CSV for
+  Excel / Google Sheets.
+- **Home-screen widget**.
 - **Battery-friendly** — Android's geofencing watches your areas and wakes the
   app only when you arrive or leave. No always-on GPS, no permanent
   notification.
@@ -79,6 +82,9 @@ If `gradlew` is missing, run the **Add Gradle wrapper** workflow once
 (Actions tab), or use a local Gradle 8.13: `gradle wrapper --gradle-version 8.13`.
 
 Every push is built by GitHub Actions (tests, lint, debug APK as an artifact).
+Test builds are signed with a fixed, public test key (`app/debug.keystore`),
+so a newer test build installs over the previous one and keeps your data.
+That key is never used for releases.
 
 ## Releasing
 

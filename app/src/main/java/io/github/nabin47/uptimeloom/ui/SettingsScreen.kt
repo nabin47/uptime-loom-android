@@ -40,7 +40,25 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Backup
+import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material.icons.outlined.Computer
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.PrivacyTip
+import androidx.compose.material.icons.outlined.Restore
+import androidx.compose.material.icons.outlined.TableChart
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import io.github.nabin47.uptimeloom.BuildConfig
+import io.github.nabin47.uptimeloom.R
 import io.github.nabin47.uptimeloom.data.ThemeMode
 import io.github.nabin47.uptimeloom.stats.fmtClock
 import io.github.nabin47.uptimeloom.tracking.TrackingMode
@@ -56,6 +74,14 @@ fun SettingsScreen(state: UiState, vm: MainViewModel) {
     val context = LocalContext.current
     val use24h = Fmt.is24h(context)
     var showEvents by remember { mutableStateOf(false) }
+    var pendingRestore by remember { mutableStateOf<Uri?>(null) }
+    val backupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) vm.backup(uri) { ok -> Toast.makeText(context, if (ok) "Backup saved" else "Backup failed", Toast.LENGTH_SHORT).show() }
+    }
+    val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> pendingRestore = uri }
+    val csvLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        if (uri != null) vm.exportCsv(uri) { ok -> Toast.makeText(context, if (ok) "Exported" else "Export failed", Toast.LENGTH_SHORT).show() }
+    }
     var targetText by remember(s.weeklyTargetH) { mutableStateOf(trimFloat(s.weeklyTargetH)) }
     val days = (0 until 7).map { s.weekStart.plus(it.toLong()) }
 
@@ -141,13 +167,60 @@ fun SettingsScreen(state: UiState, vm: MainViewModel) {
             SwitchRow("Use colours from your wallpaper", s.dynamicColor) { v -> vm.updateSettings { it.copy(dynamicColor = v) } }
         }
 
-        SectionCard(title = "About") {
-            Text("Uptime Loom ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodyMedium)
-            Text("All your data stays on this phone. Nothing is uploaded.", style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(WEBSITE))) }) { Text("Website and updates") }
-            TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(WEBSITE + "privacy.html"))) }) { Text("Privacy policy") }
+        SectionCard(title = "Your data", subtitle = "Everything stays on this phone. Keep a copy, move to a new phone, or open it in a spreadsheet.") {
+            DataRow(Icons.Outlined.Backup, "Back up everything",
+                "Areas, sessions, days off and settings in one file") {
+                backupLauncher.launch("uptime-loom-backup-${java.time.LocalDate.now()}.json")
+            }
+            DataRow(Icons.Outlined.Restore, "Restore from a backup",
+                "A backup file, or a spreadsheet exported from the app") {
+                restoreLauncher.launch(arrayOf("application/json", "text/csv", "text/comma-separated-values", "text/plain", "application/octet-stream"))
+            }
+            DataRow(Icons.Outlined.TableChart, "Export as spreadsheet (CSV)",
+                "Every session and day off, for Excel or Google Sheets") {
+                csvLauncher.launch("uptime-loom-${java.time.LocalDate.now()}.csv")
+            }
         }
+
+        SectionCard(title = "About") {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Image(
+                    painterResource(R.drawable.ic_launcher_foreground_full), contentDescription = null,
+                    modifier = Modifier.size(48.dp),
+                )
+                Column(Modifier.padding(start = 12.dp)) {
+                    Text("Uptime Loom", style = MaterialTheme.typography.titleMedium)
+                    Text("Version ${BuildConfig.VERSION_NAME} · free and open source",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            HorizontalDivider(Modifier.padding(vertical = 12.dp))
+            Text("Developer", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(DEVELOPER_NAME, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 4.dp))
+            Text("Made Uptime Loom for Windows and Android to track work hours without effort.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            LinkRow(Icons.Outlined.Person, "GitHub: @nabin47", DEVELOPER_GITHUB)
+            HorizontalDivider(Modifier.padding(vertical = 8.dp))
+            LinkRow(Icons.Outlined.Language, "Website and updates", WEBSITE)
+            LinkRow(Icons.Outlined.Code, "Source code", "https://github.com/nabin47/uptime-loom-android")
+            LinkRow(Icons.Outlined.Computer, "Uptime Loom for Windows", "https://github.com/nabin47/uptime-loom")
+            LinkRow(Icons.Outlined.PrivacyTip, "Privacy policy", WEBSITE + "privacy.html")
+        }
+    }
+
+    pendingRestore?.let { uri ->
+        AlertDialog(
+            onDismissRequest = { pendingRestore = null },
+            title = { Text("Replace your data?") },
+            text = { Text("Restoring replaces the sessions and days off on this phone (and areas and settings, for a full backup) with the ones in the file. Back up first if you want to keep the current data.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingRestore = null
+                    vm.restore(uri) { msg -> Toast.makeText(context, msg, Toast.LENGTH_LONG).show() }
+                }) { Text("Restore") }
+            },
+            dismissButton = { TextButton(onClick = { pendingRestore = null }) { Text("Cancel") } },
+        )
     }
 
     if (showEvents) {
@@ -168,6 +241,36 @@ fun SettingsScreen(state: UiState, vm: MainViewModel) {
             },
             confirmButton = { TextButton(onClick = { showEvents = false }) { Text("Close") } },
         )
+    }
+}
+
+const val DEVELOPER_NAME = "Jubair Ahmed Nabin"
+const val DEVELOPER_GITHUB = "https://github.com/nabin47"
+
+@Composable
+private fun DataRow(icon: ImageVector, title: String, detail: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        Column(Modifier.padding(start = 16.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun LinkRow(icon: ImageVector, title: String, url: String) {
+    val context = LocalContext.current
+    Row(
+        Modifier.fillMaxWidth().clickable { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+        Text(title, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 16.dp))
     }
 }
 

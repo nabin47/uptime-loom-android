@@ -49,8 +49,10 @@ Actions → Secrets):
 | `UPLOAD_KEY_ALIAS` | `upload` |
 | `UPLOAD_KEY_PASSWORD` | the key password |
 
-Without these, releases are signed with a debug key: fine for sideloading the
-APK, but Google Play will reject the AAB.
+These are **required**: the Release workflow stops if they're missing, so a
+release is never signed with the public test key. Keep using the **same key
+for every release** — Android only installs an update over an app signed with
+the same key.
 
 ## 3. Google Play Console (first time)
 

@@ -2,5 +2,9 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#FFFFFFFF" android:pathData="M34,38h40a4,4 0 0 1 0,8h-40a4,4 0 0 1 0,-8zM34,50h28a4,4 0 0 1 0,8h-28a4,4 0 0 1 0,-8zM34,62h34a4,4 0 0 1 0,8h-34a4,4 0 0 1 0,-8z" />
+    <group>
+        <clip-path android:pathData="M54,29 A25,25 0 1,1 54,79 A25,25 0 1,1 54,29 Z" />
+        <path android:fillColor="#FFFFFFFF"
+            android:pathData="M27,29 H81 V39.5 H27 Z M27,42.5 H81 V53 H27 Z M27,56 H59.75 A5.25,5.25 0 0 1 59.75,66.5 H27 Z M27,69.5 H81 V80 H27 Z" />
+    </group>
 </vector>
