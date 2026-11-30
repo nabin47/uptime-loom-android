@@ -33,6 +33,27 @@ shows the Play button: **Settings → Secrets and variables → Actions →
 Variables → New variable** `PLAY_STORE_URL` =
 `https://play.google.com/store/apps/details?id=io.github.nabin47.uptimeloom`.
 
+### Getting the website into Google search
+
+The site already has what search engines look for (title and description,
+structured data describing the app, a sitemap, a link-preview image). Google
+still has to be told about it once:
+
+1. Open https://search.google.com/search-console and sign in.
+2. **Add property → URL prefix** →
+   `https://nabin47.github.io/uptime-loom-android/` → Continue.
+3. Choose the **HTML tag** method. Copy only the code inside `content="…"`.
+4. In this repository: **Settings → Secrets and variables → Actions →
+   Variables → New variable** `GOOGLE_SITE_VERIFICATION` = that code.
+5. Actions → **Website** → **Run workflow** (wait ~1 minute), then click
+   **Verify** in Search Console.
+6. In Search Console: **Sitemaps** → submit `sitemap.xml`; then **URL
+   inspection** → paste the site address → **Request indexing**.
+
+New sites usually appear in results within a few days to a couple of weeks.
+Links to the site (from the GitHub repos, social media, a blog post) help it
+show up sooner and rank higher.
+
 ## 2. Upload signing key
 
 Google Play needs releases signed with *your* upload key. Create it once on
