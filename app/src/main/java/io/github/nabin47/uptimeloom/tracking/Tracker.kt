@@ -45,13 +45,47 @@ class Tracker(
             val open = db.sessions().open()
             if (open == null) {
                 val start = minOf(time, System.currentTimeMillis())
-                db.sessions().insert(Session(start = start, end = null, placeId = placeId, source = Session.SOURCE_AUTO))
-                startedNew = true
+                // A short gap (e.g. location drifted outside the area for a
+                // moment indoors) isn't a real departure: continue the session
+                // that just ended instead of starting a new one.
+                val s = settings.current()
+                val healWindow = (s.leaveDelayMin + s.arriveDelayMin + 5) * 60_000L
+                val last = db.sessions().latest()
+                val lastEnd = last?.end
+                if (last != null && lastEnd != null && last.source == Session.SOURCE_AUTO && !last.edited &&
+                    start >= last.start && start - lastEnd <= healWindow
+                ) {
+                    db.sessions().update(last.copy(end = null))
+                    log("resumed", "${place.name}: joined a ${(start - lastEnd).coerceAtLeast(0) / 60_000} min gap ($via)", time)
+                } else {
+                    db.sessions().insert(Session(start = start, end = null, placeId = placeId, source = Session.SOURCE_AUTO))
+                    startedNew = true
+                    log("arrived", "${place.name} ($via)", time)
+                }
+            } else {
+                log("arrived", "${place.name} ($via)", time)
             }
-            log("arrived", "${place.name} ($via)", time)
         }
         refreshUi()
         if (startedNew) notify { Notifier.arrived(context, it, time) }
+    }
+
+    /**
+     * Back inside [placeId] (plain "entered", no 3-minute wait). Only used to
+     * keep a running session going when we come back before the leave delay
+     * ends -- starting a new session still waits for the arrive delay.
+     */
+    suspend fun onReturn(placeId: Long, time: Long, via: String) {
+        lock.withLock {
+            val place = db.places().byId(placeId) ?: return
+            if (!place.enabled) return
+            if (db.sessions().open() == null) return                    // nothing to keep going
+            val wasAway = db.presence().all().isEmpty()
+            Scheduling.cancelExitConfirm(context)
+            db.presence().insert(Presence(placeId, time))
+            if (wasAway) log("back", "${place.name}: back before the leave delay, session continues ($via)", time)
+        }
+        refreshUi()
     }
 
     /** Left [placeId] at [time]. The session ends only if no other area holds us. */

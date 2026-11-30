@@ -104,6 +104,9 @@ interface SessionDao {
     @Query("SELECT * FROM sessions WHERE id = :id")
     suspend fun byId(id: Long): Session?
 
+    @Query("SELECT * FROM sessions ORDER BY start DESC LIMIT 1")
+    suspend fun latest(): Session?
+
     @Insert
     suspend fun insert(session: Session): Long
 

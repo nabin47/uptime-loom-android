@@ -43,6 +43,7 @@ class GeofenceReceiver : BroadcastReceiver() {
                     // "Dwell" fires after you've been inside for the arrive delay,
                     // so you actually arrived that much earlier.
                     Geofence.GEOFENCE_TRANSITION_DWELL -> tracker.onEnter(id, when_ - arriveDelayMs, "arrived")
+                    Geofence.GEOFENCE_TRANSITION_ENTER -> tracker.onReturn(id, when_, "entered")
                     Geofence.GEOFENCE_TRANSITION_EXIT -> tracker.onExit(id, when_, "left")
                 }
             }

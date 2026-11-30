@@ -102,7 +102,9 @@ object AreaMonitor {
                 .setRequestId(p.id.toString())
                 .setCircularRegion(p.lat, p.lng, p.radiusM.toFloat())
                 .setExpirationDuration(Geofence.NEVER_EXPIRE)
-                .setTransitionTypes(Geofence.GEOFENCE_TRANSITION_DWELL or Geofence.GEOFENCE_TRANSITION_EXIT)
+                // ENTER: quick "back inside" so a brief drift out doesn't end the session.
+                // DWELL: inside for the arrive delay, starts a new session. EXIT: left.
+                .setTransitionTypes(Geofence.GEOFENCE_TRANSITION_ENTER or Geofence.GEOFENCE_TRANSITION_DWELL or Geofence.GEOFENCE_TRANSITION_EXIT)
                 .setLoiteringDelay((s.arriveDelayMin.coerceIn(1, 30)) * 60_000)
                 .setNotificationResponsiveness(60_000)
                 .build()
