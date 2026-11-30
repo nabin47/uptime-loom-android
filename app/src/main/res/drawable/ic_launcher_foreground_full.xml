@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The mark on its rounded background, for use inside the app (About). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="48dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FF10203F"
+        android:pathData="M28,0 H80 A28,28 0 0 1 108,28 V80 A28,28 0 0 1 80,108 H28 A28,28 0 0 1 0,80 V28 A28,28 0 0 1 28,0 Z" />
+    <group android:scaleX="1.25" android:scaleY="1.25" android:pivotX="54" android:pivotY="54">
+        <clip-path android:pathData="M54,29 A25,25 0 1,1 54,79 A25,25 0 1,1 54,29 Z" />
+        <path android:fillColor="#FF6E9BFF" android:pathData="M27,29 H81 V39.5 H27 Z" />
+        <path android:fillColor="#FFA9C1F2" android:pathData="M27,42.5 H81 V53 H27 Z" />
+        <path android:fillColor="#FF5BC98A" android:pathData="M27,56 H59.75 A5.25,5.25 0 0 1 59.75,66.5 H27 Z" />
+        <path android:fillColor="#FF2A4475" android:pathData="M68,56 H81 V66.5 H68 Z" />
+        <path android:fillColor="#FF6E9BFF" android:pathData="M27,69.5 H81 V80 H27 Z" />
+    </group>
+</vector>

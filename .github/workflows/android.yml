@@ -35,7 +35,8 @@ jobs:
         run: test -f gradlew || gradle wrapper --gradle-version 8.13 --distribution-type bin
 
       - name: Unit tests, lint and debug build
-        run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug
+        # The run number as version code, so each test build counts as an update.
+        run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug -PappVersionCode=${{ github.run_number }}
 
       # Same build as a release (R8 shrinking, release lint checks), so
       # problems show up before tagging. Signed with the debug key here.

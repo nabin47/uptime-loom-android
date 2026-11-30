@@ -28,6 +28,15 @@ android {
     }
 
     signingConfigs {
+        // A fixed, public test key (committed on purpose): every test build is
+        // signed the same way, so a new one installs over the old one and keeps
+        // your data. Never used for Google Play.
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
         if (keystoreFile != null) {
             create("upload") {
                 storeFile = keystoreFile
@@ -96,6 +105,7 @@ dependencies {
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)

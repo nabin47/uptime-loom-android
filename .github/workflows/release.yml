@@ -33,6 +33,12 @@ jobs:
       - name: Gradle wrapper (if missing)
         run: test -f gradlew || gradle wrapper --gradle-version 8.13 --distribution-type bin
 
+      - name: Check signing key
+        if: env.HAS_SIGNING_KEY != 'true'
+        run: |
+          echo "::error::No release signing key. Add the UPLOAD_KEYSTORE_* secrets first (see RELEASING.md, step 2). Releases are never signed with the public test key."
+          exit 1
+
       - name: Version from tag
         id: version
         run: |
@@ -57,9 +63,6 @@ jobs:
           UPLOAD_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
           UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
         run: |
-          if [ "$HAS_SIGNING_KEY" != "true" ]; then
-            echo "::warning::No upload key configured (see RELEASING.md). The APK is signed with a debug key: fine for testing, not for Google Play."
-          fi
           ./gradlew --no-daemon testReleaseUnitTest assembleRelease bundleRelease \
             -PappVersionName=${{ steps.version.outputs.name }} -PappVersionCode=${{ steps.version.outputs.code }}
           mkdir -p dist

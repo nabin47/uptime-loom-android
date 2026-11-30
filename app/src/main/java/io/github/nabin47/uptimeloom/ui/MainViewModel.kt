@@ -6,6 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.nabin47.uptimeloom.Graph
 import io.github.nabin47.uptimeloom.data.AppSettings
+import io.github.nabin47.uptimeloom.data.Backup
 import io.github.nabin47.uptimeloom.data.DayOff
 import io.github.nabin47.uptimeloom.data.EventLog
 import io.github.nabin47.uptimeloom.data.Place
@@ -177,6 +178,34 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }.isSuccess
         }
         onDone(ok)
+    }
+
+    /** Writes a full backup (areas, sessions, days off, settings) to [uri]. */
+    fun backup(uri: Uri, onDone: (Boolean) -> Unit) = viewModelScope.launch {
+        val ok = withContext(Dispatchers.IO) {
+            runCatching {
+                val json = Backup.export(db, Graph.settings.current())
+                getApplication<Application>().contentResolver.openOutputStream(uri)?.use { it.write(json.toByteArray()) }
+                    ?: error("couldn't open file")
+            }.isSuccess
+        }
+        onDone(ok)
+    }
+
+    /** Restores a backup (or a CSV export) from [uri], replacing current data. */
+    fun restore(uri: Uri, onDone: (String) -> Unit) = viewModelScope.launch {
+        val message = withContext(Dispatchers.IO) {
+            runCatching {
+                val text = getApplication<Application>().contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() }
+                    ?: error("Couldn't open the file.")
+                val r = Backup.restore(db, Graph.settings, text)
+                AreaMonitor.sync(getApplication<Application>(), "restored from backup")
+                refreshWidget()
+                if (r.fromSpreadsheet) "Restored ${r.sessions} sessions and ${r.daysOff} days off. Add your work areas again if needed."
+                else "Restored ${r.places} areas, ${r.sessions} sessions and ${r.daysOff} days off."
+            }.getOrElse { it.message ?: "Restore failed." }
+        }
+        onDone(message)
     }
 
     private suspend fun refreshWidget() = runCatching { TodayWidget.refresh(getApplication<Application>()) }

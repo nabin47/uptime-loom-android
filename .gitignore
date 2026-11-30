@@ -10,4 +10,6 @@
 .cxx/
 *.keystore
 *.jks
+# Shared, public test key so every CI test build updates the previous one.
+!app/debug.keystore
 /site/_site/

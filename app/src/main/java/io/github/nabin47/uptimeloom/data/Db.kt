@@ -88,6 +88,12 @@ interface PlaceDao {
 
     @Query("DELETE FROM places WHERE id = :id")
     suspend fun delete(id: Long)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(places: List<Place>)
+
+    @Query("DELETE FROM places")
+    suspend fun clear()
 }
 
 @Dao
@@ -104,6 +110,9 @@ interface SessionDao {
     @Query("SELECT * FROM sessions WHERE id = :id")
     suspend fun byId(id: Long): Session?
 
+    @Query("SELECT * FROM sessions ORDER BY start DESC LIMIT 1")
+    suspend fun latest(): Session?
+
     @Insert
     suspend fun insert(session: Session): Long
 
@@ -112,6 +121,12 @@ interface SessionDao {
 
     @Query("DELETE FROM sessions WHERE id = :id")
     suspend fun delete(id: Long)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(sessions: List<Session>)
+
+    @Query("DELETE FROM sessions")
+    suspend fun clear()
 }
 
 @Dao
@@ -145,6 +160,12 @@ interface DayOffDao {
 
     @Query("DELETE FROM days_off WHERE date = :date")
     suspend fun delete(date: String)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(days: List<DayOff>)
+
+    @Query("DELETE FROM days_off")
+    suspend fun clear()
 }
 
 @Dao
