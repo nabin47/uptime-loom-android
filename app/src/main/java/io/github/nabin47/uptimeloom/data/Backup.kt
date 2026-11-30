@@ -49,7 +49,7 @@ object Backup {
 
     /** Replaces current data with the file's contents. Throws with a readable message if the file isn't usable. */
     suspend fun restore(db: AppDb, settingsRepo: SettingsRepo, text: String): Result {
-        val trimmed = text.trimStart('﻿', ' ', '\n', '\r', '\t')
+        val trimmed = text.trimStart('\uFEFF', ' ', '\n', '\r', '\t')
         return if (trimmed.startsWith("{")) restoreJson(db, settingsRepo, trimmed) else restoreCsv(db, trimmed)
     }
 
