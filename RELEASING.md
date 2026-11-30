@@ -1,11 +1,15 @@
 # Releasing Uptime Loom
 
-Day to day, releasing is one command:
+Day to day, releasing is one step, either way:
 
-```bash
-git tag v1.0.0
-git push origin v1.0.0
-```
+- **On GitHub (no tools needed):** Actions → **Release** → **Run workflow** →
+  enter the version, e.g. `1.0.0` → Run. The `v1.0.0` tag is created for you.
+- **With git:**
+
+  ```bash
+  git tag v1.0.0
+  git push origin v1.0.0
+  ```
 
 The **Release** workflow then:
 

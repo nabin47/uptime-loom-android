@@ -1,10 +1,16 @@
 name: Release
 
-# Push a tag like v1.2.3 to publish a release:
-#   git tag v1.2.3 && git push origin v1.2.3
+# Publish a release, either way:
+#   - GitHub: Actions -> Release -> Run workflow -> enter a version (e.g. 1.2.3)
+#   - git:    git tag v1.2.3 && git push origin v1.2.3
 on:
   push:
     tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, e.g. 0.1.0 (a v0.1.0 tag is created from the selected branch)"
+        required: true
 
 permissions:
   contents: write
@@ -41,8 +47,18 @@ jobs:
 
       - name: Version from tag
         id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            VERSION="${INPUT_VERSION#v}"
+            if ! echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'; then
+              echo "::error::Version must look like 1.2.3 (got '$INPUT_VERSION')"; exit 1
+            fi
+          else
+            VERSION="${GITHUB_REF_NAME#v}"
+          fi
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
           IFS=. read -r MAJOR MINOR PATCH <<< "${VERSION%%-*}"
           CODE=$((MAJOR * 10000 + MINOR * 100 + PATCH))
           echo "name=$VERSION" >> "$GITHUB_OUTPUT"
@@ -76,9 +92,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          TAG="${{ steps.version.outputs.tag }}"
           PRERELEASE=""
-          case "$GITHUB_REF_NAME" in *-*) PRERELEASE="--prerelease" ;; esac
-          gh release create "$GITHUB_REF_NAME" dist/* \
+          case "$TAG" in *-*) PRERELEASE="--prerelease" ;; esac
+          # --target creates the tag at this commit when it doesn't exist yet (Run workflow).
+          gh release create "$TAG" dist/* --target "$GITHUB_SHA" \
             --title "Uptime Loom ${{ steps.version.outputs.name }}" --generate-notes $PRERELEASE
 
       - name: Upload to Google Play (internal testing)
