@@ -79,8 +79,11 @@ jobs:
           UPLOAD_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
           UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
         run: |
-          ./gradlew --no-daemon testReleaseUnitTest assembleRelease bundleRelease \
-            -PappVersionName=${{ steps.version.outputs.name }} -PappVersionCode=${{ steps.version.outputs.code }}
+          V="-PappVersionName=${{ steps.version.outputs.name }} -PappVersionCode=${{ steps.version.outputs.code }}"
+          # Two separate runs: the per-CPU APK split can't be combined with the
+          # App Bundle in one build (https://issuetracker.google.com/402800800).
+          ./gradlew --no-daemon testReleaseUnitTest assembleRelease $V
+          ./gradlew --no-daemon bundleRelease $V
           mkdir -p dist
           for abi in arm64-v8a armeabi-v7a x86_64; do
             cp "app/build/outputs/apk/release/app-$abi-release.apk" "dist/uptime-loom-${{ steps.version.outputs.name }}-$abi.apk"
