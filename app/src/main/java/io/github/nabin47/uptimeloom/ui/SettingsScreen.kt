@@ -142,7 +142,9 @@ fun SettingsScreen(state: UiState, vm: MainViewModel) {
             Label("Count as left after ${leave.toInt()} min outside all areas")
             Slider(value = leave, onValueChange = { leave = it }, valueRange = 0f..15f, steps = 14,
                 onValueChangeFinished = { vm.updateSettings { it.copy(leaveDelayMin = leave.toInt()) } })
-            Text("Short trips out (coffee, car park) don't split your day. Times are still recorded from when you actually arrived and left.",
+            Text(
+                if (leave.toInt() == 0) "Every time you leave an area, counting stops (after Android notices, usually 1-3 minutes)."
+                else "Trips out shorter than about ${leave.toInt() + arrive.toInt() + 5} minutes (tea, car park) still count as work. Set the leaving time to 0 to stop counting on every exit.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
             SwitchRow("Notify when tracking starts and stops", s.notifications) { v -> vm.updateSettings { it.copy(notifications = v) } }
