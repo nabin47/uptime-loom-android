@@ -49,7 +49,8 @@ class Tracker(
                 // moment indoors) isn't a real departure: continue the session
                 // that just ended instead of starting a new one.
                 val s = settings.current()
-                val healWindow = (s.leaveDelayMin + s.arriveDelayMin + 5) * 60_000L
+                // A leave delay of 0 means "every exit counts": no joining then.
+                val healWindow = if (s.leaveDelayMin == 0) 0L else (s.leaveDelayMin + s.arriveDelayMin + 5) * 60_000L
                 val last = db.sessions().latest()
                 val lastEnd = last?.end
                 if (last != null && lastEnd != null && last.source == Session.SOURCE_AUTO && !last.edited &&

@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -83,6 +84,7 @@ import io.github.nabin47.uptimeloom.tracking.AreaMonitor
 import io.github.nabin47.uptimeloom.tracking.Locator
 import kotlinx.coroutines.launch
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /** What the editor opens with: an existing area, or a new one (maybe from a shared link). */
 data class AreaDraft(val place: Place, val sharedText: String? = null) {
@@ -90,6 +92,8 @@ data class AreaDraft(val place: Place, val sharedText: String? = null) {
 }
 
 private const val STREET_ZOOM = 16.5
+private const val MIN_RADIUS = 30
+private const val MAX_RADIUS = 5000
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -102,6 +106,7 @@ fun AreaEditorScreen(draft: AreaDraft, onClose: () -> Unit, onSave: (Place) -> U
 
     var name by remember { mutableStateOf(place.name) }
     var radius by remember { mutableIntStateOf(place.radiusM) }
+    var radiusText by remember { mutableStateOf(place.radiusM.toString()) }
     var center by remember { mutableStateOf(if (draft.isNew) null else place.lat to place.lng) }
     var request by remember {
         mutableStateOf(if (draft.isNew) CameraRequest(23.8, 90.4, 2.0) else CameraRequest(place.lat, place.lng, STREET_ZOOM))
@@ -302,14 +307,36 @@ fun AreaEditorScreen(draft: AreaDraft, onClose: () -> Unit, onSave: (Place) -> U
                     Column {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("Radius", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                            Text("$radius m", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                            // Type an exact radius (30-5000 m) or use the slider below.
+                            OutlinedTextField(
+                                value = radiusText,
+                                onValueChange = { v ->
+                                    val digits = v.filter(Char::isDigit).take(4)
+                                    radiusText = digits
+                                    digits.toIntOrNull()?.takeIf { it in MIN_RADIUS..MAX_RADIUS }?.let { radius = it }
+                                },
+                                singleLine = true,
+                                suffix = { Text("m") },
+                                isError = radiusText.toIntOrNull()?.let { it !in MIN_RADIUS..MAX_RADIUS } ?: true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                                keyboardActions = KeyboardActions(onDone = { keyboard?.hide(); radiusText = radius.toString() }),
+                                textStyle = MaterialTheme.typography.titleSmall,
+                                modifier = Modifier.width(112.dp),
+                            )
                         }
                         Slider(
-                            value = radius.toFloat(), onValueChange = { radius = ((it / 50f).toInt() * 50).coerceIn(100, 1000) },
-                            valueRange = 100f..1000f, steps = 17,
+                            value = radius.coerceIn(MIN_RADIUS, 1000).toFloat(),
+                            onValueChange = { radius = ((it / 10f).roundToInt() * 10).coerceIn(MIN_RADIUS, 1000); radiusText = radius.toString() },
+                            valueRange = MIN_RADIUS.toFloat()..1000f,
                         )
-                        Text("150 m or more works best. Use more for a large campus.",
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            when {
+                                radius < 100 -> "Small areas can be missed: indoors, phone location is often only accurate to 20-100 m. Check that arriving still works."
+                                else -> "Keep the circle inside your workplace so nearby places (shops, tea stalls) fall outside it. For a large or odd-shaped campus, add a few smaller areas instead of one big one."
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (radius < 100) Tone.warn else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
 
                     Row(
