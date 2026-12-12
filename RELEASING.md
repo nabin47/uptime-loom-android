@@ -4,6 +4,9 @@ Day to day, releasing is one step, either way:
 
 - **On GitHub (no tools needed):** Actions → **Release** → **Run workflow** →
   enter the version, e.g. `1.0.0` → Run. The `v1.0.0` tag is created for you.
+- **On GitHub's Releases page:** **Draft a new release** → choose a new tag
+  such as `v1.0.0` → write notes (optional) → **Publish**. The files are
+  attached automatically a few minutes later.
 - **With git:**
 
   ```bash
