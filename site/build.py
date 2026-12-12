@@ -44,7 +44,9 @@ def main(releases_path, out):
         raw = json.load(f)
     releases = []
     for r in raw:
-        if r.get("draft"):
+        # Skip drafts, and releases whose files aren't attached (yet): a
+        # release created on GitHub gets its APKs a few minutes later.
+        if r.get("draft") or not any(a.get("name", "").endswith(".apk") for a in r.get("assets", [])):
             continue
         releases.append({
             "tag": r.get("tag_name", ""),
